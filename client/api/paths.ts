@@ -12,6 +12,14 @@ export const PATHS = {
     refund: (id: string | number) => `/payments/${id}/refund`,
     status: (id: string | number) => `/payments/${id}/status`,
   },
+  customers: {
+    base: "/customers",
+    byId: (id: string | number) => `/customers/${id}`,
+  },
+  transfers: {
+    base: "/transfers",
+    byId: (id: string | number) => `/transfers/${id}`,
+  },
   eventBridge: {
     base: "/event-bridge",
     byId: (id: string | number) => `/event-bridge/${id}`,
