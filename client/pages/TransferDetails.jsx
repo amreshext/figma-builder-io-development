@@ -1,6 +1,6 @@
 import { Link, useParams } from "react-router-dom";
 import Card from "@/components/common/Card";
-import { TRANSFERS } from "@/data/transfers";
+import { listTransfers } from "@/services/transfers";
 import { Pencil } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -23,8 +23,16 @@ const SECTIONS = [
 export default function TransferDetails() {
   const { idx } = useParams();
   const index = Number(idx);
-  const t = Number.isFinite(index) ? TRANSFERS[index] : undefined;
+  const [t, setTransfer] = useState(undefined);
+  const [error, setError] = useState("");
   const [active, setActive] = useState(SECTIONS[0].id);
+  useEffect(() => {
+    let mounted = true;
+    listTransfers()
+      .then((rows) => { if (mounted) setTransfer(Number.isFinite(index) ? rows[index] : undefined); })
+      .catch((e) => setError(e?.message || "Failed to load transfer"));
+    return () => { mounted = false; };
+  }, [index]);
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -41,6 +49,14 @@ export default function TransferDetails() {
     });
     return () => observer.disconnect();
   }, []);
+
+  if (error) {
+    return (
+      <main className="mx-auto max-w-screen-2xl px-4 py-6 sm:px-6">
+        <p className="text-red-600">{error} <Link className="text-blue-600 underline" to="/transfers">Back to list</Link></p>
+      </main>
+    );
+  }
 
   if (!t) {
     return (
