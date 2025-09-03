@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Card from "@/components/common/Card";
 import { Search, ChevronLeft, ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
