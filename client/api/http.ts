@@ -36,7 +36,7 @@ export function getHttp(): AxiosInstance {
   instance.interceptors.request.use((config) => {
     const token = getToken();
     if (token) {
-      config.headers = config.headers || {};
+      if (!config.headers) config.headers = {} as any;
       (config.headers as any)["Authorization"] = `Bearer ${token}`;
     }
     return config;
