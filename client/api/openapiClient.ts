@@ -1,4 +1,5 @@
-import { getHttp, setBaseURL } from "./http";
+import { getHttp } from "./http";
+import { setAllOperationMeta } from "./endpoints";
 
 export type HttpMethod = "get" | "post" | "put" | "patch" | "delete" | "head" | "options";
 
