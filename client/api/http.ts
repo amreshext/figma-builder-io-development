@@ -1,4 +1,5 @@
 import axios, { AxiosInstance, AxiosRequestConfig, AxiosResponse } from "axios";
+import { toApiError } from "./errors";
 
 let instance: AxiosInstance | null = null;
 let bearerToken: string | null = null;
@@ -44,15 +45,7 @@ export function getHttp(): AxiosInstance {
 
   instance.interceptors.response.use(
     (response: AxiosResponse) => response,
-    (error) => {
-      // Normalize errors
-      try {
-        const { toApiError } = require("./errors.ts");
-        return Promise.reject(toApiError(error));
-      } catch {
-        return Promise.reject(error);
-      }
-    }
+    (error) => Promise.reject(toApiError(error))
   );
 
   return instance;
