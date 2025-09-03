@@ -1,4 +1,5 @@
 import { Link, useParams } from "react-router-dom";
+import { useEffect, useState } from "react";
 import Card from "@/components/common/Card";
 import { listCustomers } from "@/services/customers";
 import {
