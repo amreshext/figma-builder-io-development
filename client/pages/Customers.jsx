@@ -1,8 +1,8 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Card from "@/components/common/Card";
 import { Search, ChevronLeft, ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
-import { CUSTOMERS as RAW_CUSTOMERS } from "@/data/customers";
+import { listCustomers } from "@/services/customers";
 
 const BadgeText = ({ children, color = "gray" }) => (
   <span
@@ -10,8 +10,8 @@ const BadgeText = ({ children, color = "gray" }) => (
       color === "green"
         ? "font-medium text-emerald-600"
         : color === "red"
-        ? "font-medium text-red-600"
-        : "text-gray-500"
+          ? "font-medium text-red-600"
+          : "text-gray-500"
     }
   >
     {children}
@@ -24,20 +24,39 @@ export default function Customers() {
   const [kyc, setKyc] = useState("all");
   const [page, setPage] = useState(1);
   const pageSize = 10;
+  const [customers, setCustomers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let mounted = true;
+    setLoading(true);
+    listCustomers()
+      .then((rows) => {
+        if (mounted) setCustomers(rows || []);
+      })
+      .catch((e) => setError(e?.message || "Failed to load customers"))
+      .finally(() => mounted && setLoading(false));
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    let rows = RAW_CUSTOMERS.filter((c) => {
-      const matchesQ = !q ||
+    let rows = customers.filter((c) => {
+      const matchesQ =
+        !q ||
         c.id.toLowerCase().includes(q) ||
         c.name.toLowerCase().includes(q) ||
         (c.email ?? "").toLowerCase().includes(q);
-      const matchesAcc = account === "all" || c.account.toLowerCase() === account;
+      const matchesAcc =
+        account === "all" || c.account.toLowerCase() === account;
       const matchesKyc = kyc === "all" || c.kyc.toLowerCase() === kyc;
       return matchesQ && matchesAcc && matchesKyc;
     });
     return rows;
-  }, [query, account, kyc]);
+  }, [query, account, kyc, customers]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const current = filtered.slice((page - 1) * pageSize, page * pageSize);
@@ -51,7 +70,9 @@ export default function Customers() {
 
   return (
     <main className="mx-auto max-w-screen-2xl px-4 py-6 sm:px-6">
-      <h1 className="mb-4 text-xl font-semibold text-gray-900">Customer List</h1>
+      <h1 className="mb-4 text-xl font-semibold text-gray-900">
+        Customer List
+      </h1>
 
       {/* Filters */}
       <div className="mb-4 grid grid-cols-1 items-center gap-3 sm:grid-cols-12">
@@ -110,59 +131,109 @@ export default function Customers() {
         </div>
       </div>
 
+      {error && (
+        <div className="mb-3 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          {error}
+        </div>
+      )}
       {/* Table */}
       <Card title="">
         <div className="overflow-x-auto">
           <table className="min-w-full text-left text-sm">
             <thead>
               <tr className="bg-blue-50 text-gray-700">
-                {["Customer ID","Customer Name","Email","Phone Number","Date of Birth","Address","KYC Status","Account Status"].map((h) => (
-                  <th key={h} className="whitespace-nowrap border-b border-gray-200 px-4 py-2 font-semibold">{h}</th>
+                {[
+                  "Customer ID",
+                  "Customer Name",
+                  "Email",
+                  "Phone Number",
+                  "Date of Birth",
+                  "Address",
+                  "KYC Status",
+                  "Account Status",
+                ].map((h) => (
+                  <th
+                    key={h}
+                    className="whitespace-nowrap border-b border-gray-200 px-4 py-2 font-semibold"
+                  >
+                    {h}
+                  </th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {current.map((c, idx) => (
-                <tr key={idx} className="even:bg-gray-50">
-                  <td className="whitespace-nowrap border-b px-4 py-3 text-gray-700">
-                    <Link to={`/customers/${(page - 1) * pageSize + idx}`} className="text-blue-700 hover:underline">
-                      {c.id}
-                    </Link>
-                  </td>
-                  <td className="whitespace-nowrap border-b px-4 py-3 text-gray-900 font-medium">
-                    <Link to={`/customers/${(page - 1) * pageSize + idx}`} className="hover:underline">
-                      {c.name}
-                    </Link>
-                  </td>
-                  <td className="whitespace-nowrap border-b px-4 py-3">
-                    {c.email ? (
-                      <span className="text-gray-700">{c.email}</span>
-                    ) : (
-                      <BadgeText color="red">Not Available</BadgeText>
-                    )}
-                  </td>
-                  <td className="whitespace-nowrap border-b px-4 py-3 text-gray-700">{c.phone}</td>
-                  <td className="whitespace-nowrap border-b px-4 py-3 text-gray-700">{c.dob}</td>
-                  <td className="border-b px-4 py-3 text-gray-700">{c.address ?? <span className="text-red-600">Not Available</span>}</td>
-                  <td className="whitespace-nowrap border-b px-4 py-3">
-                    {c.kyc === "Verified" ? (
-                      <BadgeText color="green">Verified</BadgeText>
-                    ) : (
-                      <BadgeText color="red">Not Verified</BadgeText>
-                    )}
-                  </td>
-                  <td className="whitespace-nowrap border-b px-4 py-3">
-                    {c.account === "Active" ? (
-                      <BadgeText color="green">Active</BadgeText>
-                    ) : (
-                      <BadgeText color="red">Inactive</BadgeText>
-                    )}
+              {loading && (
+                <tr>
+                  <td
+                    colSpan={8}
+                    className="px-4 py-10 text-center text-gray-500"
+                  >
+                    Loading...
                   </td>
                 </tr>
-              ))}
-              {current.length === 0 && (
+              )}
+              {!loading &&
+                current.map((c, idx) => {
+                  const globalIndex = customers.findIndex((x) => x.id === c.id);
+                  return (
+                    <tr key={c.id ?? idx} className="even:bg-gray-50">
+                      <td className="whitespace-nowrap border-b px-4 py-3 text-gray-700">
+                        <Link
+                          to={`/customers/${globalIndex}`}
+                          className="text-blue-700 hover:underline"
+                        >
+                          {c.id}
+                        </Link>
+                      </td>
+                      <td className="whitespace-nowrap border-b px-4 py-3 text-gray-900 font-medium">
+                        <Link
+                          to={`/customers/${(page - 1) * pageSize + idx}`}
+                          className="hover:underline"
+                        >
+                          {c.name}
+                        </Link>
+                      </td>
+                      <td className="whitespace-nowrap border-b px-4 py-3">
+                        {c.email ? (
+                          <span className="text-gray-700">{c.email}</span>
+                        ) : (
+                          <BadgeText color="red">Not Available</BadgeText>
+                        )}
+                      </td>
+                      <td className="whitespace-nowrap border-b px-4 py-3 text-gray-700">
+                        {c.phone}
+                      </td>
+                      <td className="whitespace-nowrap border-b px-4 py-3 text-gray-700">
+                        {c.dob}
+                      </td>
+                      <td className="border-b px-4 py-3 text-gray-700">
+                        {c.address ?? (
+                          <span className="text-red-600">Not Available</span>
+                        )}
+                      </td>
+                      <td className="whitespace-nowrap border-b px-4 py-3">
+                        {c.kyc === "Verified" ? (
+                          <BadgeText color="green">Verified</BadgeText>
+                        ) : (
+                          <BadgeText color="red">Not Verified</BadgeText>
+                        )}
+                      </td>
+                      <td className="whitespace-nowrap border-b px-4 py-3">
+                        {c.account === "Active" ? (
+                          <BadgeText color="green">Active</BadgeText>
+                        ) : (
+                          <BadgeText color="red">Inactive</BadgeText>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              {!loading && current.length === 0 && (
                 <tr>
-                  <td colSpan={8} className="px-4 py-10 text-center text-gray-500">
+                  <td
+                    colSpan={8}
+                    className="px-4 py-10 text-center text-gray-500"
+                  >
                     No customers found.
                   </td>
                 </tr>
