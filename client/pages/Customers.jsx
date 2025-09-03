@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import Card from "@/components/common/Card";
 import { Search, ChevronLeft, ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
-import { CUSTOMERS as RAW_CUSTOMERS } from "@/data/customers";
+import { listCustomers } from "@/services/customers";
 
 const BadgeText = ({ children, color = "gray" }) => (
   <span
@@ -24,10 +24,25 @@ export default function Customers() {
   const [kyc, setKyc] = useState("all");
   const [page, setPage] = useState(1);
   const pageSize = 10;
+  const [customers, setCustomers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let mounted = true;
+    setLoading(true);
+    listCustomers()
+      .then((rows) => {
+        if (mounted) setCustomers(rows || []);
+      })
+      .catch((e) => setError(e?.message || "Failed to load customers"))
+      .finally(() => mounted && setLoading(false));
+    return () => { mounted = false; };
+  }, []);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    let rows = RAW_CUSTOMERS.filter((c) => {
+    let rows = customers.filter((c) => {
       const matchesQ = !q ||
         c.id.toLowerCase().includes(q) ||
         c.name.toLowerCase().includes(q) ||
@@ -37,7 +52,7 @@ export default function Customers() {
       return matchesQ && matchesAcc && matchesKyc;
     });
     return rows;
-  }, [query, account, kyc]);
+  }, [query, account, kyc, customers]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const current = filtered.slice((page - 1) * pageSize, page * pageSize);
@@ -110,6 +125,7 @@ export default function Customers() {
         </div>
       </div>
 
+      {error && <div className="mb-3 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
       {/* Table */}
       <Card title="">
         <div className="overflow-x-auto">
@@ -122,10 +138,15 @@ export default function Customers() {
               </tr>
             </thead>
             <tbody>
-              {current.map((c, idx) => (
-                <tr key={idx} className="even:bg-gray-50">
+              {loading && (
+                <tr><td colSpan={8} className="px-4 py-10 text-center text-gray-500">Loading...</td></tr>
+              )}
+              {!loading && current.map((c, idx) => {
+                const globalIndex = customers.findIndex((x) => x.id === c.id);
+                return (
+                <tr key={c.id ?? idx} className="even:bg-gray-50">
                   <td className="whitespace-nowrap border-b px-4 py-3 text-gray-700">
-                    <Link to={`/customers/${(page - 1) * pageSize + idx}`} className="text-blue-700 hover:underline">
+                    <Link to={`/customers/${globalIndex}`} className="text-blue-700 hover:underline">
                       {c.id}
                     </Link>
                   </td>
@@ -159,8 +180,8 @@ export default function Customers() {
                     )}
                   </td>
                 </tr>
-              ))}
-              {current.length === 0 && (
+              );})}
+              {!loading && current.length === 0 && (
                 <tr>
                   <td colSpan={8} className="px-4 py-10 text-center text-gray-500">
                     No customers found.
