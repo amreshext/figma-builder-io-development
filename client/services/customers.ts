@@ -3,7 +3,7 @@ import { getHttp } from "@/api";
 import { PATHS } from "@/api/paths";
 import { CUSTOMERS } from "@/data/customers";
 
-export type Customer = typeof CUSTOMERS[number];
+export type Customer = (typeof CUSTOMERS)[number];
 
 export async function listCustomers(): Promise<Customer[]> {
   if (USE_MOCKS) return CUSTOMERS;

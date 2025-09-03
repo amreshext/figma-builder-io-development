@@ -3,7 +3,7 @@ import { getHttp } from "@/api";
 import { PATHS } from "@/api/paths";
 import { TRANSFERS } from "@/data/transfers";
 
-export type Transfer = typeof TRANSFERS[number];
+export type Transfer = (typeof TRANSFERS)[number];
 
 export async function listTransfers(): Promise<Transfer[]> {
   if (USE_MOCKS) return TRANSFERS;

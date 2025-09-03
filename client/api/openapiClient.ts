@@ -1,7 +1,14 @@
 import { getHttp } from "./http";
 import { setAllOperationMeta } from "./endpoints";
 
-export type HttpMethod = "get" | "post" | "put" | "patch" | "delete" | "head" | "options";
+export type HttpMethod =
+  | "get"
+  | "post"
+  | "put"
+  | "patch"
+  | "delete"
+  | "head"
+  | "options";
 
 export type OpenAPISpec = {
   openapi?: string;
@@ -42,7 +49,9 @@ function toOperationId(path: string, method: HttpMethod, explicit?: string) {
   const camel = name
     .split("-")
     .filter(Boolean)
-    .map((seg, i) => (i === 0 ? seg.toLowerCase() : seg.charAt(0).toUpperCase() + seg.slice(1)))
+    .map((seg, i) =>
+      i === 0 ? seg.toLowerCase() : seg.charAt(0).toUpperCase() + seg.slice(1),
+    )
     .join("");
   return `${method.toLowerCase()}${camel.charAt(0).toUpperCase()}${camel.slice(1)}`;
 }
@@ -93,7 +102,10 @@ export async function loadOpenAPISpec(url: string): Promise<OpenAPISpec> {
   return spec;
 }
 
-function fillPathParams(pathTemplate: string, pathParams?: Record<string, any>) {
+function fillPathParams(
+  pathTemplate: string,
+  pathParams?: Record<string, any>,
+) {
   if (!pathParams) return pathTemplate;
   return pathTemplate.replace(/\{(.+?)\}/g, (_, key) => {
     if (!(key in pathParams)) throw new Error(`Missing path param: ${key}`);
@@ -109,14 +121,24 @@ export type RequestOptions = {
   config?: any;
 };
 
-export async function requestByOperationId<T = any>(operationId: string, opts: RequestOptions = {}): Promise<T> {
-  if (!loadedSpec) throw new Error("OpenAPI spec not loaded. Call loadOpenAPISpec(url) first.");
+export async function requestByOperationId<T = any>(
+  operationId: string,
+  opts: RequestOptions = {},
+): Promise<T> {
+  if (!loadedSpec)
+    throw new Error(
+      "OpenAPI spec not loaded. Call loadOpenAPISpec(url) first.",
+    );
   const op = operationsById[operationId];
   if (!op) throw new Error(`Operation not found: ${operationId}`);
   return request<T>(op.path, op.method, opts);
 }
 
-export async function request<T = any>(path: string, method: HttpMethod, opts: RequestOptions = {}): Promise<T> {
+export async function request<T = any>(
+  path: string,
+  method: HttpMethod,
+  opts: RequestOptions = {},
+): Promise<T> {
   const http = getHttp();
   const urlPath = fillPathParams(path, opts.pathParams);
   const res = await http.request<T>({

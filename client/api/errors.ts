@@ -15,7 +15,12 @@ export function toApiError(err: any): ApiError {
   // Axios error shape: err.response, err.request, err.message, err.code
   const isAxios = !!(err && (err.isAxiosError || err.response || err.request));
   if (!isAxios) {
-    return new ApiError(err?.message || "Unknown error", undefined, undefined, err?.code);
+    return new ApiError(
+      err?.message || "Unknown error",
+      undefined,
+      undefined,
+      err?.code,
+    );
   }
   const status = err.response?.status as number | undefined;
   const data = err.response?.data;
@@ -29,5 +34,8 @@ export function toApiError(err: any): ApiError {
 }
 
 export function isApiError(e: unknown): e is ApiError {
-  return e instanceof ApiError || (typeof e === "object" && e !== null && (e as any).name === "ApiError");
+  return (
+    e instanceof ApiError ||
+    (typeof e === "object" && e !== null && (e as any).name === "ApiError")
+  );
 }

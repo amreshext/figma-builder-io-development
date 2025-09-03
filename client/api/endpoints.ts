@@ -12,7 +12,9 @@ export function setAllOperationMeta(map: Record<string, OperationMeta>) {
   byOperationId = { ...map };
 }
 
-export function getOperationMeta(operationId: string): OperationMeta | undefined {
+export function getOperationMeta(
+  operationId: string,
+): OperationMeta | undefined {
   return byOperationId[operationId];
 }
 

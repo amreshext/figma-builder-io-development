@@ -6,8 +6,14 @@ let bearerToken: string | null = null;
 
 export function setToken(token: string | null) {
   bearerToken = token;
-  if (token) try { localStorage.setItem("auth_token", token); } catch {}
-  else try { localStorage.removeItem("auth_token"); } catch {}
+  if (token)
+    try {
+      localStorage.setItem("auth_token", token);
+    } catch {}
+  else
+    try {
+      localStorage.removeItem("auth_token");
+    } catch {}
 }
 
 export function getToken() {
@@ -45,7 +51,7 @@ export function getHttp(): AxiosInstance {
 
   instance.interceptors.response.use(
     (response: AxiosResponse) => response,
-    (error) => Promise.reject(toApiError(error))
+    (error) => Promise.reject(toApiError(error)),
   );
 
   return instance;
