@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import Card from "@/components/common/Card";
 import { Search, ChevronLeft, ChevronRight, Plus } from "lucide-react";
-import { TRANSFERS } from "@/data/transfers";
+import { listTransfers } from "@/services/transfers";
 import { Link } from "react-router-dom";
 
 const STATUS_COLORS = {
@@ -24,9 +24,22 @@ export default function Transfers() {
   const [tab, setTab] = useState(TABS[0]);
   const [page, setPage] = useState(1);
   const pageSize = 10;
+  const [transfers, setTransfers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let mounted = true;
+    setLoading(true);
+    listTransfers()
+      .then((rows) => { if (mounted) setTransfers(rows || []); })
+      .catch((e) => setError(e?.message || "Failed to load transfers"))
+      .finally(() => mounted && setLoading(false));
+    return () => { mounted = false; };
+  }, []);
 
   const filtered = useMemo(() => {
-    let rows = TRANSFERS.filter((t) => {
+    let rows = transfers.filter((t) => {
       const q = query.trim().toLowerCase();
       const matchesQ = !q ||
         t.id.toLowerCase().includes(q) ||
@@ -39,7 +52,7 @@ export default function Transfers() {
       return matchesQ && matchesType && matchesStatus && matchesTab && matchesDate;
     });
     return rows;
-  }, [query, type, status, date, tab]);
+  }, [query, type, status, date, tab, transfers]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const current = filtered.slice((page - 1) * pageSize, page * pageSize);
@@ -71,6 +84,7 @@ export default function Transfers() {
         </div>
       </div>
 
+      {error && <div className="mb-3 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
       {/* Filters */}
       <div className="mb-3 grid grid-cols-1 items-center gap-3 sm:grid-cols-12">
         <div className="relative sm:col-span-3">
@@ -147,9 +161,12 @@ export default function Transfers() {
               </tr>
             </thead>
             <tbody>
-              {current.map((t, idx) => (
-                <tr key={idx} className="even:bg-gray-50">
-                  <td className="whitespace-nowrap border-b px-4 py-3 text-gray-700"><Link to={`/transfers/${TRANSFERS.indexOf(t)}`} className="text-blue-700 hover:underline">{t.id}</Link></td>
+              {loading && (<tr><td colSpan={9} className="px-4 py-10 text-center text-gray-500">Loading...</td></tr>)}
+              {!loading && current.map((t, idx) => {
+                const globalIndex = transfers.findIndex((x) => x.id === t.id);
+                return (
+                <tr key={t.id ?? idx} className="even:bg-gray-50">
+                  <td className="whitespace-nowrap border-b px-4 py-3 text-gray-700"><Link to={`/transfers/${globalIndex}`} className="text-blue-700 hover:underline">{t.id}</Link></td>
                   <td className="whitespace-nowrap border-b px-4 py-3">{t.type}</td>
                   <td className="whitespace-nowrap border-b px-4 py-3 font-medium text-gray-900">{t.customer}</td>
                   <td className="whitespace-nowrap border-b px-4 py-3 text-gray-700">{t.from}</td>
@@ -159,8 +176,8 @@ export default function Transfers() {
                   <td className={`whitespace-nowrap border-b px-4 py-3 font-medium ${STATUS_COLORS[t.status] || 'text-gray-600'}`}>{t.status}</td>
                   <td className="whitespace-nowrap border-b px-4 py-3 text-gray-500">•••</td>
                 </tr>
-              ))}
-              {current.length === 0 && (
+              );})}
+              {!loading && current.length === 0 && (
                 <tr>
                   <td colSpan={9} className="px-4 py-10 text-center text-gray-500">No transfers found.</td>
                 </tr>
