@@ -25,6 +25,8 @@ export type Operation = {
   operationId: string;
   path: string;
   method: HttpMethod;
+  tags?: string[];
+  summary?: string;
 };
 
 let loadedSpec: OpenAPISpec | null = null;
