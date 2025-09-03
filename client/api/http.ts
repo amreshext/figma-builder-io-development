@@ -44,7 +44,15 @@ export function getHttp(): AxiosInstance {
 
   instance.interceptors.response.use(
     (response: AxiosResponse) => response,
-    (error) => Promise.reject(error)
+    (error) => {
+      // Normalize errors
+      try {
+        const { toApiError } = require("./errors.ts");
+        return Promise.reject(toApiError(error));
+      } catch {
+        return Promise.reject(error);
+      }
+    }
   );
 
   return instance;
