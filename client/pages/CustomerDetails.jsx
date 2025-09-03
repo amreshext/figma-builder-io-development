@@ -1,13 +1,32 @@
 import { Link, useParams } from "react-router-dom";
 import Card from "@/components/common/Card";
-import { CUSTOMERS } from "@/data/customers";
+import { listCustomers } from "@/services/customers";
 import { Pie, PieChart, Cell, ResponsiveContainer, BarChart, Bar, XAxis, Tooltip } from "recharts";
 import { Pencil, ChevronDown } from "lucide-react";
 
 export default function CustomerDetails() {
   const { idx } = useParams();
   const index = Number(idx);
-  const customer = Number.isFinite(index) ? CUSTOMERS[index] : undefined;
+  const [customer, setCustomer] = useState(undefined);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let mounted = true;
+    listCustomers()
+      .then((rows) => {
+        const c = Number.isFinite(index) ? rows[index] : undefined;
+        if (mounted) setCustomer(c);
+      })
+      .catch((e) => setError(e?.message || "Failed to load customer"));
+    return () => { mounted = false; };
+  }, [index]);
+
+  if (error) {
+    return (
+      <main className="mx-auto max-w-screen-2xl px-4 py-6 sm:px-6">
+        <p className="text-red-600">{error}</p>
+      </main>
+    );
+  }
 
   if (!customer) {
     return (
