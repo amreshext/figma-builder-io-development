@@ -12,4 +12,21 @@ export const PATHS = {
     refund: (id: string | number) => `/payments/${id}/refund`,
     status: (id: string | number) => `/payments/${id}/status`,
   },
+  eventBridge: {
+    base: "/event-bridge",
+    byId: (id: string | number) => `/event-bridge/${id}`,
+  },
+  paymentWorkflow: {
+    base: "/payment-workflows",
+    byId: (id: string | number) => `/payment-workflows/${id}`,
+  },
+  polWebApi: {
+    base: "/pol-web-api",
+    byId: (id: string | number) => `/pol-web-api/${id}`,
+  },
+  scheduledTask: {
+    base: "/scheduled-tasks",
+    byId: (id: string | number) => `/scheduled-tasks/${id}`,
+    run: (id: string | number) => `/scheduled-tasks/${id}/run`,
+  },
 } as const;
