@@ -1,39 +1,53 @@
 import axios, { AxiosInstance, AxiosRequestConfig, AxiosResponse } from "axios";
 
-// Simple axios instance. Base URL will be configured dynamically by OpenAPI loader if desired
 let instance: AxiosInstance | null = null;
+let bearerToken: string | null = null;
+
+export function setToken(token: string | null) {
+  bearerToken = token;
+  if (token) try { localStorage.setItem("auth_token", token); } catch {}
+  else try { localStorage.removeItem("auth_token"); } catch {}
+}
+
+export function getToken() {
+  if (bearerToken !== null) return bearerToken;
+  try {
+    const t = localStorage.getItem("auth_token");
+    bearerToken = t;
+    return t;
+  } catch {
+    return null;
+  }
+}
 
 export function getHttp(): AxiosInstance {
   if (instance) return instance;
 
+  const baseURL = (import.meta as any).env?.VITE_API_BASE_URL || undefined;
+
   instance = axios.create({
-    // baseURL will be set by setBaseURL when OpenAPI spec is loaded
+    baseURL,
     timeout: 30000,
     headers: {
       "Content-Type": "application/json",
     },
   });
 
-  // Request interceptor (add auth headers etc. here)
   instance.interceptors.request.use((config) => {
+    const token = getToken();
+    if (token) {
+      config.headers = config.headers || {};
+      (config.headers as any)["Authorization"] = `Bearer ${token}`;
+    }
     return config;
   });
 
-  // Response interceptor (centralize error handling)
   instance.interceptors.response.use(
     (response: AxiosResponse) => response,
-    (error) => {
-      // You can map errors here as needed
-      return Promise.reject(error);
-    }
+    (error) => Promise.reject(error)
   );
 
   return instance;
-}
-
-export function setBaseURL(baseURL: string) {
-  const http = getHttp();
-  http.defaults.baseURL = baseURL;
 }
 
 export type HttpRequestConfig = AxiosRequestConfig;
