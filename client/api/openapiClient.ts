@@ -69,26 +69,26 @@ export async function loadOpenAPISpec(url: string): Promise<OpenAPISpec> {
   const spec = res.data;
   loadedSpec = spec;
 
-  // Determine base URL
-  let base = "";
-  if (spec.servers && spec.servers.length > 0) {
-    base = spec.servers[0].url;
-  } else if ((spec as any).swagger || spec.host) {
-    base = buildBaseUrlFromSwagger2(spec);
-  }
-  if (base) setBaseURL(base);
-
   // Build operations map
   operationsById = {};
+  const meta: Record<string, { path: string; method: HttpMethod }> = {};
   for (const path of Object.keys(spec.paths || {})) {
     const pathItem: any = (spec.paths as any)[path];
     for (const method of Object.keys(pathItem) as HttpMethod[]) {
       const op = pathItem[method];
       if (!op) continue;
       const operationId = toOperationId(path, method, op.operationId);
-      operationsById[operationId] = { operationId, path, method };
+      operationsById[operationId] = {
+        operationId,
+        path,
+        method,
+        tags: op.tags,
+        summary: op.summary,
+      };
+      meta[operationId] = { path, method };
     }
   }
+  setAllOperationMeta(meta);
 
   return spec;
 }
